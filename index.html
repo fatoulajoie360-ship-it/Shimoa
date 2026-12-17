@@ -15,9 +15,8 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;color:#fff;backgrou
 .screen.hidden{display:none}
 
 /* Boutons de contrôle */
-.close-pill{position:fixed;top:calc(15px + env(safe-area-inset-top));right:15px;z-index:101;display:none;align-items:center;gap:4px;padding:12px 22px;border:0;border-radius:999px;background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#5a2a45;font:700 .9rem 'Segoe UI',Tahoma,sans-serif;letter-spacing:.2px;box-shadow:0 4px 16px rgba(0,0,0,.25);cursor:pointer}
-.close-pill:active{transform:scale(.96)}
-body.open .close-pill{display:inline-flex}
+.close-btn{position:fixed;top:calc(15px + env(safe-area-inset-top));left:15px;z-index:101;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.1);border:1px solid var(--gold);color:var(--gold);cursor:pointer;display:none;align-items:center;justify-content:center;font-size:1.2rem;line-height:1;font-weight:bold;padding:0}
+body.open .close-btn{display:flex}
 
 /* Enveloppe */
 .envelope{width:90%;max-width:350px;background:var(--card);border:2px solid var(--gold);border-radius:20px;padding:30px 20px;text-align:center;cursor:pointer;transform-origin:top;animation:pulseEnv 3s infinite}
@@ -80,6 +79,25 @@ body.open .close-pill{display:inline-flex}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px) rotate(-1deg)}40%{transform:translateX(9px) rotate(1deg)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
 .heart{position:absolute;font-size:1.6rem;pointer-events:none;animation:heartUp 1.3s ease-out forwards;will-change:transform}
 @keyframes heartUp{from{transform:translate(-50%,-50%) scale(.5);opacity:1}to{transform:translate(calc(-50% + var(--hx)),calc(-50% - var(--hy))) scale(1.25);opacity:0}}
+#letterWrap{display:none;width:100%;max-width:340px;margin-top:34px;text-align:center}
+#letterWrap.show{display:block}
+.orn{color:var(--gold);letter-spacing:10px;font-size:1rem;opacity:0;animation:fadeIn 1.2s .1s forwards}
+@keyframes fadeIn{to{opacity:1}}
+.paper{margin-top:16px;padding:22px 20px 20px;border:1.5px solid var(--gold);border-radius:14px;background:linear-gradient(160deg,#241226,#160b16);box-shadow:0 0 24px rgba(232,160,180,.22);text-align:left;animation:rise .9s .5s ease-out both;cursor:pointer}
+.paper p{font:italic 1.02rem/1.65 Georgia,serif;color:#f6e6ec;margin:0 0 12px}
+.paper p.typing::after{content:"▍";color:var(--gold);margin-left:1px;animation:blink .7s steps(1) infinite}
+.paper .sig{text-align:right;color:var(--gold);margin:6px 0 0}
+@keyframes blink{50%{opacity:0}}
+.skiphint{font-size:.7rem;color:#a98;text-align:center;margin-top:10px}
+.next{display:none;margin:8px auto 0;width:48px;height:48px;border-radius:50%;border:1.5px solid var(--gold);background:rgba(255,255,255,.08);color:var(--gold);cursor:pointer;align-items:center;justify-content:center;padding:0}
+.next.show{display:flex;animation:rise .7s ease-out both,bob 1.6s .8s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(7px)}}
+@keyframes slideUp{to{transform:translateY(-80px);opacity:0}}
+#wishes.out h3,#wishes.out .vow,#wishes.out .next{animation:slideUp .7s cubic-bezier(.5,0,.85,.4) forwards}
+#wishes.out .vow:nth-child(1){animation-delay:.05s}
+#wishes.out .vow:nth-child(2){animation-delay:.15s}
+#wishes.out .vow:nth-child(3){animation-delay:.25s}
+#wishes.out .next{animation-delay:.3s}
 @media (prefers-reduced-motion:reduce){.envelope,.frame,.flame,.vow:not(.flipped) .front{animation:none}.vow-in{transition:none}}
 </style>
 </head>
@@ -87,7 +105,7 @@ body.open .close-pill{display:inline-flex}
 <audio id="music" loop preload="auto" playsinline src="https://files.catbox.moe/8r5omn.mp3"></audio>
 <canvas id="stars"></canvas>
 <div id="fx"></div>
-<button class="close-pill" id="closeBtn" aria-label="Fermer la carte">Fermer ✨</button>
+<button class="close-btn" id="closeBtn" aria-label="Fermer la carte">✕</button>
 
 <div id="welcome" class="screen">
   <div class="envelope" id="envelope" role="button" tabindex="0">
@@ -118,6 +136,15 @@ body.open .close-pill{display:inline-flex}
   <div id="wishes">
     <h3 class="h" style="margin-bottom:15px">Un petit mot pour toi</h3>
     <div id="vows"></div>
+    <button class="next" id="nextBtn" aria-label="Continuer vers la lettre"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+  </div>
+
+  <div id="letterWrap">
+    <div class="orn">✦ ✦ ✦</div>
+    <div class="paper" id="paper">
+      <div id="letterBody"></div>
+      <div class="skiphint" id="skipHint">Touche la lettre pour l'afficher en entier</div>
+    </div>
   </div>
 </div>
 
@@ -135,7 +162,15 @@ const CONFIG = {
     "Que cette nouvelle année t'apporte de la joie, de la douceur et plein de belles surprises.",
     "Merci d'être toi : ta présence rend tout plus lumineux autour de toi.",
     "Que tous tes rêves se réalisent. Joyeux anniversaire, Shimoa !"
-  ]
+  ],
+  // La lettre qui s'écrit toute seule (un élément = un paragraphe). À réécrire avec tes mots.
+  letter: [
+    "Chère Shimoa,",
+    "En ce jour si spécial, je voulais prendre un instant pour te dire à quel point tu comptes. Ta douceur, ton sourire et ta façon d'être font du bien à tous ceux qui t'entourent.",
+    "Je te souhaite une année remplie de rires, de réussite et de moments précieux auprès de ceux que tu aimes. Que chaque jour t'apporte une petite raison de sourire.",
+    "Ne change jamais, et n'oublie pas que tu mérites tout le bonheur du monde."
+  ],
+  signature: "Avec toute mon affection 💖"
 };
 /* ============================= */
 const $ = id => document.getElementById(id);
@@ -199,10 +234,52 @@ function buildVows(){
     const v=document.createElement('div');v.className='vow';
     v.innerHTML='<div class="vow-in"><div class="front">'+(i?'Un autre mot ✨':'Touche pour lire mon message ✨')+'</div><div class="back"></div></div>';
     v.querySelector('.back').textContent='“'+m+'”';
-    v.onclick=()=>v.classList.toggle('flipped');
+    v.onclick=()=>{v.classList.toggle('flipped');if(v.classList.contains('flipped')){seen.add(i);checkLetter()}};
     $('vows').appendChild(v);
   });
 }
+
+/* Lettre qui s'écrit toute seule */
+const seen=new Set();let letterStarted=false,letterTok=0,skipType=false;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function checkLetter(){
+  if(letterStarted||seen.size<CONFIG.messages.length)return;
+  letterStarted=true;const tok=letterTok;
+  setTimeout(()=>{if(tok!==letterTok)return;const b=$('nextBtn');b.classList.add('show');setTimeout(()=>b.scrollIntoView({behavior:still?'auto':'smooth',block:'nearest'}),50)},900);
+}
+function leaveMessages(){
+  const b=$('nextBtn');if(b.disabled)return;b.disabled=true;
+  const tok=letterTok;$('wishes').classList.add('out');
+  setTimeout(()=>{if(tok!==letterTok)return;$('wishes').classList.remove('show');showLetter()},still?0:1100);
+}
+$('nextBtn').onclick=leaveMessages;
+function keepVisible(){const r=$('paper').getBoundingClientRect();if(r.bottom>innerHeight-30)scrollBy({top:r.bottom-innerHeight+60})}
+async function showLetter(){
+  const tok=++letterTok;skipType=still;
+  const wrap=$('letterWrap'),box=$('letterBody');
+  box.innerHTML='';$('skipHint').style.display='';
+  wrap.classList.add('show');explosion(70);
+  setTimeout(()=>wrap.scrollIntoView({behavior:still?'auto':'smooth',block:'center'}),300);
+  await sleep(1300);
+  const parts=CONFIG.letter.map(t=>[t,'']).concat(CONFIG.signature?[[CONFIG.signature,'sig']]:[]);
+  for(const [text,cls] of parts){
+    if(tok!==letterTok)return;
+    const p=document.createElement('p');if(cls)p.className=cls;p.classList.add('typing');box.appendChild(p);
+    const chars=Array.from(text);
+    for(let i=0;i<chars.length;i++){
+      if(tok!==letterTok)return;
+      if(skipType){p.textContent=text;break}
+      p.textContent=chars.slice(0,i+1).join('');
+      if(i%20===0)keepVisible();
+      const c=chars[i];
+      await sleep('.!?'.includes(c)?380:c===','?190:30+Math.random()*28);
+    }
+    p.classList.remove('typing');
+    if(!skipType)await sleep(450);
+  }
+  if(tok===letterTok){$('skipHint').style.display='none';keepVisible()}
+}
+$('paper').onclick=()=>{skipType=true};
 
 /* Ouverture / fermeture */
 function startMusic(){
@@ -229,7 +306,7 @@ function closeCard(){
   $('welcome').classList.remove('hidden');$('card').classList.add('hidden');
   body.classList.remove('open');clearInterval(dustTimer);fx.innerHTML='';
   audio.pause();audio.currentTime=0;
-  $('wishes').classList.remove('show');$('hint').textContent='Touche chaque bougie pour la souffler';
+  $('wishes').classList.remove('show','out');$('nextBtn').classList.remove('show');$('nextBtn').disabled=false;letterTok++;letterStarted=false;seen.clear();skipType=false;$('letterWrap').classList.remove('show');$('letterBody').innerHTML='';$('hint').textContent='Touche chaque bougie pour la souffler';
   buildCandles();buildVows();
 }
 $('envelope').onclick=openCard;

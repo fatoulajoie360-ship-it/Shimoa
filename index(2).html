@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="fr" style="background-color:#120912;">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Joyeux Anniversaire Shimoa !</title>
+<style>
+:root{--gold:#e8a0b4;--gold-l:#ffd6e0;--gold-d:#8a3f5e;--ink:#120912;--card:#1d0f1c}
+html,body{margin:0;padding:0;width:100%;min-height:100%;background:var(--ink);overflow-x:hidden}
+body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;color:#fff;background:radial-gradient(circle at center,#2a1428 0%,#120912 100%);-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;touch-action:manipulation}
+#stars,#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#stars{z-index:0}#fx{z-index:99;overflow:hidden}
+.screen{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:20px 15px 50px;padding-top:calc(20px + env(safe-area-inset-top))}
+.screen.hidden{display:none}
+
+/* Boutons de contrôle */
+.ctl{position:fixed;top:calc(15px + env(safe-area-inset-top));z-index:101;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.1);border:1px solid var(--gold);color:var(--gold);cursor:pointer;display:none;align-items:center;justify-content:center;font-size:1.1rem;padding:0}
+#closeBtn{left:15px}#muteBtn{right:15px}
+body.open .ctl{display:flex}
+
+/* Enveloppe */
+.envelope{width:90%;max-width:350px;background:var(--card);border:2px solid var(--gold);border-radius:20px;padding:30px 20px;text-align:center;cursor:pointer;transform-origin:top;animation:pulseEnv 3s infinite}
+.envelope.opening{animation:openEnv .8s forwards}
+@keyframes pulseEnv{0%,100%{transform:scale(1);box-shadow:0 0 10px rgba(232,160,180,.3)}50%{transform:scale(1.03);box-shadow:0 0 25px rgba(232,160,180,.6)}}
+@keyframes openEnv{0%{transform:rotateX(0)}50%{transform:rotateX(-20deg) scale(1.05)}100%{transform:rotateX(-90deg) scale(.9);opacity:0}}
+.env-title{font:1.8rem Georgia,serif;color:var(--gold);margin:0 0 10px}
+.seal{width:60px;height:60px;background:linear-gradient(135deg,#ffe3ea,#e8a0b4 50%,#a8506f);border-radius:50%;margin:15px auto;display:flex;align-items:center;justify-content:center;font-size:1.5rem}
+
+/* Cadre photo */
+.frame{background:linear-gradient(135deg,var(--gold-l),#c9708d,var(--gold-d));padding:8px;border-radius:8px;max-width:300px;width:100%;animation:glow 2s infinite}
+@keyframes glow{0%,100%{box-shadow:0 0 5px var(--gold)}50%{box-shadow:0 0 20px var(--gold)}}
+.mat{background:#160b16;padding:15px;border-radius:4px}
+.photo{width:100%;aspect-ratio:3/4;overflow:hidden;background:#222}
+.photo img{width:100%;height:100%;object-fit:cover;display:block}
+.cap{font:1.3rem Georgia,serif;color:var(--gold);text-align:center;margin-top:10px}
+
+/* Gâteau */
+.stage{margin-top:28px;text-align:center;width:100%;max-width:320px}
+.h{font:1.3rem Georgia,serif;color:var(--gold);margin:0 0 6px}
+.hint{color:#999;font-size:.9rem;margin:0 0 18px;min-height:1.3em}
+.cake{position:relative;width:220px;margin:0 auto;padding-top:62px}
+.candles{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-around;padding:0 22px}
+.candle{position:relative;width:12px;height:42px;margin-top:20px;background:repeating-linear-gradient(135deg,#ffd6e0 0 6px,#fff 6px 12px);border-radius:3px;cursor:pointer}
+.candle::before{content:"";position:absolute;inset:-18px -14px 0}
+.flame{position:absolute;left:50%;bottom:100%;width:12px;height:22px;margin-left:-6px;background:radial-gradient(ellipse at 50% 70%,#fff6c2 0,#ffb800 45%,rgba(255,120,0,.0) 72%);border-radius:50% 50% 50% 50%/65% 65% 35% 35%;transform-origin:50% 100%;animation:flick .18s infinite alternate;filter:drop-shadow(0 0 8px #ffb800)}
+@keyframes flick{from{transform:scale(1,1) rotate(-3deg)}to{transform:scale(.92,1.1) rotate(3deg)}}
+.candle.out .flame{animation:none;opacity:0;transform:scale(.2);transition:all .4s}
+.candle.out::after{content:"";position:absolute;left:50%;bottom:100%;width:3px;height:26px;margin-left:-1.5px;background:linear-gradient(#aaa0,#aaa);filter:blur(2px);animation:smoke 1.6s forwards}
+@keyframes smoke{from{opacity:.8;transform:translateY(0)}to{opacity:0;transform:translateY(-34px) scaleX(2)}}
+.tier{height:34px;margin:0 auto;border:2px solid var(--gold);background:linear-gradient(#331a31,#1d0f1c);position:relative}
+.tier.t1{width:150px;border-radius:10px 10px 0 0}.tier.t2{width:220px;height:46px}
+.tier::before{content:"";position:absolute;left:0;right:0;top:-1px;height:12px;background:var(--gold);opacity:.9;border-radius:0 0 12px 12px/0 0 10px 10px}
+.plate{width:250px;height:10px;margin:0 auto;border-radius:50%;background:linear-gradient(90deg,var(--gold-d),var(--gold-l),var(--gold-d))}
+
+/* Vœux */
+#wishes{display:none;width:100%;max-width:320px;margin-top:30px;text-align:center}
+#wishes.show{display:block;animation:rise .9s ease-out}
+@keyframes rise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+.vow{width:100%;height:140px;perspective:1000px;cursor:pointer;margin-bottom:16px}
+.vow-in{position:relative;width:100%;height:100%;transition:transform .8s;transform-style:preserve-3d}
+.vow.flipped .vow-in{transform:rotateY(180deg)}
+.front,.back{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:12px;padding:15px;display:flex;align-items:center;justify-content:center;border:2px solid var(--gold);text-align:center}
+.front{background:var(--card);color:var(--gold);font-weight:bold;font-style:italic;font-size:1.1rem}
+.vow:not(.flipped) .front{animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 5px var(--gold)}50%{box-shadow:0 0 20px var(--gold)}}
+.back{background:var(--gold);color:#111;transform:rotateY(180deg);font-weight:600;font-size:1rem;line-height:1.4}
+
+/* Particules */
+.dust{position:absolute;top:-20px;background:gold;border-radius:50%;box-shadow:0 0 5px gold;animation:fall linear forwards;will-change:transform}
+@keyframes fall{from{transform:translateY(0) rotate(0);opacity:.8}to{transform:translateY(110vh) rotate(360deg);opacity:0}}
+.boom{position:absolute;left:50%;top:50%;border-radius:50%;background:#ffc2d1;box-shadow:0 0 8px #ffc2d1;animation:boom 2s ease-out forwards;will-change:transform}
+@keyframes boom{from{transform:translate(0,0) scale(1);opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(0);opacity:0}}
+@media (prefers-reduced-motion:reduce){.envelope,.frame,.flame,.vow:not(.flipped) .front{animation:none}.vow-in{transition:none}}
+</style>
+</head>
+<body>
+<audio id="music" loop preload="auto" playsinline src="https://files.catbox.moe/8r5omn.mp3"></audio>
+<canvas id="stars"></canvas>
+<div id="fx"></div>
+<button class="ctl" id="closeBtn" aria-label="Fermer la carte">✕</button>
+<button class="ctl" id="muteBtn" aria-label="Couper ou remettre la musique">🔊</button>
+
+<div id="welcome" class="screen">
+  <div class="envelope" id="envelope" role="button" tabindex="0">
+    <h1 class="env-title" id="envTitle"></h1>
+    <p style="color:#888;margin:0">Une petite surprise t'attend</p>
+    <div class="seal">❤️</div>
+    <p style="font-size:.9rem;color:var(--gold);margin:10px 0 0">Touche pour ouvrir</p>
+  </div>
+</div>
+
+<div id="card" class="screen hidden">
+  <div class="frame"><div class="mat">
+    <div class="photo"><img id="photo" alt="Photo de Shimoa"></div>
+    <div class="cap" id="cap"></div>
+  </div></div>
+
+  <div class="stage">
+    <h2 class="h">Fais un vœu</h2>
+    <p class="hint" id="hint">Touche chaque bougie pour la souffler</p>
+    <div class="cake">
+      <div class="candles" id="candles"></div>
+      <div class="tier t1"></div><div class="tier t2"></div>
+    </div>
+    <div class="plate"></div>
+  </div>
+
+  <div id="wishes">
+    <h3 class="h" style="margin-bottom:15px">Un petit mot pour toi</h3>
+    <div id="vows"></div>
+  </div>
+</div>
+
+<script>
+/* ====== À PERSONNALISER ====== */
+const CONFIG = {
+  name: "Shimoa",
+  date: "20 Décembre ✨",
+  photo: "",                  // colle ici le lien de sa photo (laisse vide = initiale)
+  music: "https://files.catbox.moe/8r5omn.mp3",
+  candles: 5,
+  messages: [
+    "Que cette nouvelle année t'apporte de la joie, de la douceur et plein de belles surprises.",
+    "Merci d'être toi : ta présence rend tout plus lumineux autour de toi.",
+    "Que tous tes rêves se réalisent. Joyeux anniversaire, Shimoa !"
+  ]
+};
+/* ============================= */
+const $ = id => document.getElementById(id);
+const fx = $('fx'), audio = $('music'), body = document.body;
+let dustTimer, left = CONFIG.candles;
+const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+$('envTitle').textContent = 'Chère ' + CONFIG.name;
+if(CONFIG.photo){$('photo').src=CONFIG.photo}else{const p=document.querySelector('.photo');p.innerHTML='<div style="height:100%;display:flex;align-items:center;justify-content:center;font:5rem Georgia,serif;color:var(--gold);background:radial-gradient(circle,#331a31,#160b16)">'+CONFIG.name[0]+'</div>'}
+$('cap').textContent = CONFIG.date;
+audio.loop = true;
+audio.addEventListener('ended',()=>{audio.currentTime=0;audio.play().catch(()=>{})});
+
+/* Étoiles */
+const cv = $('stars'), cx = cv.getContext('2d'); let stars = [];
+function initStars(){cv.width=innerWidth;cv.height=innerHeight;stars=Array.from({length:80},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,s:Math.random()*2}))}
+function drawStars(){cx.clearRect(0,0,cv.width,cv.height);cx.fillStyle='#fff';const t=Date.now();stars.forEach(s=>{cx.globalAlpha=still?.6:(Math.sin(t*.005*s.s)+1)/2;cx.beginPath();cx.arc(s.x,s.y,s.s,0,7);cx.fill()});requestAnimationFrame(drawStars)}
+addEventListener('resize',initStars);initStars();drawStars();
+
+/* Effets */
+function explosion(n=120){
+  for(let i=0;i<n;i++){
+    const p=document.createElement('div'),z=Math.random()*4+2;
+    p.className='boom';p.style.width=p.style.height=z+'px';
+    p.style.setProperty('--dx',(Math.random()-.5)*800+'px');
+    p.style.setProperty('--dy',(Math.random()-.5)*800+'px');
+    fx.appendChild(p);setTimeout(()=>p.remove(),2000);
+  }
+}
+function dust(){
+  const d=document.createElement('div'),z=Math.random()*4+2;
+  d.className='dust';d.style.width=d.style.height=z+'px';
+  d.style.left=Math.random()*100+'vw';
+  d.style.animationDuration=(Math.random()*4+3)+'s';
+  fx.appendChild(d);setTimeout(()=>d.remove(),7000);
+}
+
+/* Bougies */
+function buildCandles(){
+  left=CONFIG.candles;$('candles').innerHTML='';
+  for(let i=0;i<CONFIG.candles;i++){
+    const c=document.createElement('div');
+    c.className='candle';c.innerHTML='<div class="flame"></div>';
+    c.onclick=()=>blow(c);$('candles').appendChild(c);
+  }
+}
+function blow(c){
+  if(c.classList.contains('out'))return;
+  c.classList.add('out');left--;
+  if(left>0){$('hint').textContent=left+(left>1?' bougies restantes':' bougie restante');return}
+  $('hint').textContent='Ton vœu est lancé ✨';
+  explosion(160);
+  const w=$('wishes');w.classList.add('show');
+  setTimeout(()=>w.scrollIntoView({behavior:still?'auto':'smooth',block:'center'}),400);
+}
+
+/* Messages */
+function buildVows(){
+  $('vows').innerHTML='';
+  CONFIG.messages.forEach((m,i)=>{
+    const v=document.createElement('div');v.className='vow';
+    v.innerHTML='<div class="vow-in"><div class="front">'+(i?'Un autre mot ✨':'Touche pour lire mon message ✨')+'</div><div class="back"></div></div>';
+    v.querySelector('.back').textContent='“'+m+'”';
+    v.onclick=()=>v.classList.toggle('flipped');
+    $('vows').appendChild(v);
+  });
+}
+
+/* Ouverture / fermeture */
+function startMusic(){
+  audio.muted=false;audio.volume=1;
+  const p=audio.play();
+  if(p&&p.catch)p.catch(()=>{
+    const retry=()=>{audio.play().then(()=>{removeEventListener('pointerdown',retry);removeEventListener('touchend',retry)}).catch(()=>{})};
+    addEventListener('pointerdown',retry);addEventListener('touchend',retry);
+  });
+}
+function openCard(){
+  startMusic();
+  explosion();$('envelope').classList.add('opening');
+  setTimeout(()=>{
+    $('welcome').classList.add('hidden');$('card').classList.remove('hidden');
+    body.classList.add('open');scrollTo(0,0);
+    $('muteBtn').textContent=audio.muted?'🔇':'🔊';
+    if(!still)dustTimer=setInterval(dust,80);
+  },800);
+}
+function closeCard(){
+  $('envelope').classList.remove('opening');
+  $('welcome').classList.remove('hidden');$('card').classList.add('hidden');
+  body.classList.remove('open');clearInterval(dustTimer);fx.innerHTML='';
+  audio.pause();audio.currentTime=0;
+  $('wishes').classList.remove('show');$('hint').textContent='Touche chaque bougie pour la souffler';
+  buildCandles();buildVows();
+}
+$('envelope').onclick=openCard;
+$('envelope').onkeydown=e=>{if(e.key==='Enter'||e.key===' ')openCard()};
+$('closeBtn').onclick=closeCard;
+$('muteBtn').onclick=()=>{audio.muted=!audio.muted;$('muteBtn').textContent=audio.muted?'🔇':'🔊'};
+buildCandles();buildVows();
+</script>
+</body>
+</html>

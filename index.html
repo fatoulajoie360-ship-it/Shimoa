@@ -15,9 +15,9 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;color:#fff;backgrou
 .screen.hidden{display:none}
 
 /* Boutons de contrôle */
-.ctl{position:fixed;top:calc(15px + env(safe-area-inset-top));z-index:101;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.1);border:1px solid var(--gold);color:var(--gold);cursor:pointer;display:none;align-items:center;justify-content:center;font-size:1.1rem;padding:0}
-#closeBtn{left:15px}#muteBtn{right:15px}
-body.open .ctl{display:flex}
+.close-pill{position:fixed;top:calc(15px + env(safe-area-inset-top));right:15px;z-index:101;display:none;align-items:center;gap:4px;padding:12px 22px;border:0;border-radius:999px;background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#5a2a45;font:700 .9rem 'Segoe UI',Tahoma,sans-serif;letter-spacing:.2px;box-shadow:0 4px 16px rgba(0,0,0,.25);cursor:pointer}
+.close-pill:active{transform:scale(.96)}
+body.open .close-pill{display:inline-flex}
 
 /* Enveloppe */
 .envelope{width:90%;max-width:350px;background:var(--card);border:2px solid var(--gold);border-radius:20px;padding:30px 20px;text-align:center;cursor:pointer;transform-origin:top;animation:pulseEnv 3s infinite}
@@ -71,6 +71,15 @@ body.open .ctl{display:flex}
 @keyframes fall{from{transform:translateY(0) rotate(0);opacity:.8}to{transform:translateY(110vh) rotate(360deg);opacity:0}}
 .boom{position:absolute;left:50%;top:50%;border-radius:50%;background:#ffc2d1;box-shadow:0 0 8px #ffc2d1;animation:boom 2s ease-out forwards;will-change:transform}
 @keyframes boom{from{transform:translate(0,0) scale(1);opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(0);opacity:0}}
+.cd{display:flex;justify-content:center;gap:8px;margin:14px 0 4px}
+.cd div{min-width:58px;padding:8px 4px;border:1px solid var(--gold);border-radius:10px;background:rgba(255,255,255,.04)}
+.cd b{display:block;font:1.4rem Georgia,serif;color:var(--gold)}
+.cd span{font-size:.62rem;color:#aaa;text-transform:uppercase;letter-spacing:1px}
+.cd.hidden{display:none}
+.envelope.shake{animation:shake .5s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px) rotate(-1deg)}40%{transform:translateX(9px) rotate(1deg)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+.heart{position:absolute;font-size:1.6rem;pointer-events:none;animation:heartUp 1.3s ease-out forwards;will-change:transform}
+@keyframes heartUp{from{transform:translate(-50%,-50%) scale(.5);opacity:1}to{transform:translate(calc(-50% + var(--hx)),calc(-50% - var(--hy))) scale(1.25);opacity:0}}
 @media (prefers-reduced-motion:reduce){.envelope,.frame,.flame,.vow:not(.flipped) .front{animation:none}.vow-in{transition:none}}
 </style>
 </head>
@@ -78,15 +87,15 @@ body.open .ctl{display:flex}
 <audio id="music" loop preload="auto" playsinline src="https://files.catbox.moe/8r5omn.mp3"></audio>
 <canvas id="stars"></canvas>
 <div id="fx"></div>
-<button class="ctl" id="closeBtn" aria-label="Fermer la carte">✕</button>
-<button class="ctl" id="muteBtn" aria-label="Couper ou remettre la musique">🔊</button>
+<button class="close-pill" id="closeBtn" aria-label="Fermer la carte">Fermer ✨</button>
 
 <div id="welcome" class="screen">
   <div class="envelope" id="envelope" role="button" tabindex="0">
     <h1 class="env-title" id="envTitle"></h1>
     <p style="color:#888;margin:0">Une petite surprise t'attend</p>
+    <div class="cd" id="cd"></div>
     <div class="seal">❤️</div>
-    <p style="font-size:.9rem;color:var(--gold);margin:10px 0 0">Touche pour ouvrir</p>
+    <p id="envHint" style="font-size:.9rem;color:var(--gold);margin:10px 0 0">Touche pour ouvrir</p>
   </div>
 </div>
 
@@ -117,6 +126,8 @@ body.open .ctl{display:flex}
 const CONFIG = {
   name: "Shimoa",
   date: "20 Décembre ✨",
+  unlock: "2026-12-20T00:00:00-04:00",   // minuit à Saint-Domingue (UTC-4, sans changement d'heure) : même instant pour tout le monde
+  unlockLabel: "le 20 décembre à minuit (heure de Saint-Domingue)",
   photo: "",                  // colle ici le lien de sa photo (laisse vide = initiale)
   music: "https://files.catbox.moe/8r5omn.mp3",
   candles: 5,
@@ -203,12 +214,13 @@ function startMusic(){
   });
 }
 function openCard(){
+  if(locked()){const e=$('envelope');e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake');setTimeout(()=>e.classList.remove('shake'),600);return}
   startMusic();
   explosion();$('envelope').classList.add('opening');
   setTimeout(()=>{
     $('welcome').classList.add('hidden');$('card').classList.remove('hidden');
     body.classList.add('open');scrollTo(0,0);
-    $('muteBtn').textContent=audio.muted?'🔇':'🔊';
+    
     if(!still)dustTimer=setInterval(dust,80);
   },800);
 }
@@ -223,7 +235,49 @@ function closeCard(){
 $('envelope').onclick=openCard;
 $('envelope').onkeydown=e=>{if(e.key==='Enter'||e.key===' ')openCard()};
 $('closeBtn').onclick=closeCard;
-$('muteBtn').onclick=()=>{audio.muted=!audio.muted;$('muteBtn').textContent=audio.muted?'🔇':'🔊'};
+/* Compte à rebours, synchronisé sur l'heure du serveur */
+const UNLOCK=new Date(CONFIG.unlock).getTime();
+const preview=location.search.includes('preview');   // ajoute ?preview à l'adresse pour tester
+let offset=0, syncDone=false;                        // offset = heure serveur - heure du téléphone
+const now=()=>Date.now()+offset;
+function locked(){return !preview&&(!syncDone||now()<UNLOCK)}
+async function syncTime(){
+  try{
+    const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),4000),t0=Date.now();
+    const r=await fetch(location.pathname+'?sync='+t0,{method:'HEAD',cache:'no-store',signal:ctl.signal});
+    const t1=Date.now();clearTimeout(to);
+    const d=r.headers.get('date');if(!d)throw 0;
+    const server=new Date(d).getTime()+(parseInt(r.headers.get('age')||'0',10)||0)*1000;
+    if(isNaN(server))throw 0;
+    offset=server-(t0+t1)/2;                         // corrige aussi le temps de trajet
+  }catch(e){}                                        // échec (hors ligne, fichier local) : horloge du téléphone
+  syncDone=true;tick();
+}
+function tick(){
+  const cd=$('cd'),hint=$('envHint'),lock=locked();
+  cd.classList.toggle('hidden',!lock);
+  if(!lock){hint.textContent='Touche pour ouvrir';return}
+  const d=Math.max(0,UNLOCK-now());
+  const j=Math.floor(d/864e5),h=Math.floor(d%864e5/36e5),m=Math.floor(d%36e5/6e4),sec=Math.floor(d%6e4/1e3);
+  cd.innerHTML=[[j,'jours'],[h,'heures'],[m,'min'],[sec,'sec']].map(([v,l])=>'<div><b>'+String(v).padStart(2,'0')+'</b><span>'+l+'</span></div>').join('');
+  hint.textContent=syncDone?'Ouverture '+CONFIG.unlockLabel+' ✨':'Synchronisation de l\'heure…';
+}
+tick();setInterval(tick,1000);
+syncTime();setInterval(syncTime,300000);
+
+/* Cœurs au toucher */
+addEventListener('pointerdown',e=>{
+  if(still||!body.classList.contains('open'))return;
+  for(let i=0;i<5;i++){
+    const h=document.createElement('div');h.className='heart';
+    h.textContent=Math.random()<.75?'💖':'✨';
+    h.style.left=e.clientX+'px';h.style.top=e.clientY+'px';
+    h.style.setProperty('--hx',(Math.random()-.5)*120+'px');
+    h.style.setProperty('--hy',(Math.random()*110+50)+'px');
+    h.style.animationDelay=(i*60)+'ms';
+    fx.appendChild(h);setTimeout(()=>h.remove(),1500);
+  }
+});
 buildCandles();buildVows();
 </script>
 </body>

@@ -98,6 +98,15 @@ body.open .close-btn{display:flex}
 #wishes.out .vow:nth-child(2){animation-delay:.15s}
 #wishes.out .vow:nth-child(3){animation-delay:.25s}
 #wishes.out .next{animation-delay:.3s}
+.sky{position:relative;background:radial-gradient(ellipse at 50% 18%,#3d1d44 0,#1a0d24 55%,#0b0612 100%);cursor:pointer}
+#skyCv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.sky-text{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none;padding:0 10px}
+.sky-text small{font:.68rem Georgia,serif;letter-spacing:4px;text-transform:uppercase;color:var(--gold-l);opacity:0;animation:fadeIn 1.2s .3s forwards}
+.sky-name{margin:10px 0 0;font:italic 2.7rem/1.1 Georgia,serif;color:#fff;white-space:nowrap;text-shadow:0 0 10px rgba(255,194,209,.7),0 0 24px rgba(232,160,180,.5)}
+.sky-name span{display:inline-block;opacity:0;transform:translateY(10px) scale(.9);animation:letterIn .8s var(--d) ease-out forwards,glow 3s calc(var(--d) + .8s) ease-in-out infinite}
+@keyframes letterIn{to{opacity:1;transform:none}}
+@keyframes glow{0%,100%{text-shadow:0 0 8px rgba(255,194,209,.6),0 0 18px rgba(232,160,180,.4)}50%{text-shadow:0 0 14px rgba(255,214,224,.95),0 0 34px rgba(232,160,180,.8)}}
+@media (prefers-reduced-motion:reduce){.sky-name span{animation:none;opacity:1;transform:none}.sky-text small{animation:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.envelope,.frame,.flame,.vow:not(.flipped) .front{animation:none}.vow-in{transition:none}}
 </style>
 </head>
@@ -119,7 +128,8 @@ body.open .close-btn{display:flex}
 
 <div id="card" class="screen hidden">
   <div class="frame"><div class="mat">
-    <div class="photo"><img id="photo" alt="Photo de Shimoa"></div>
+    <div class="photo sky" id="sky"><canvas id="skyCv"></canvas><div class="sky-text"><small>Joyeux anniversaire</small><h2 class="sky-name" id="skyName"></h2></div></div>
+    <div class="photo" id="photoBox" style="display:none"><img id="photo" alt="Photo de Shimoa"></div>
     <div class="cap" id="cap"></div>
   </div></div>
 
@@ -155,7 +165,7 @@ const CONFIG = {
   date: "20 Décembre ✨",
   unlock: "2026-12-20T00:00:00-04:00",   // minuit à Saint-Domingue (UTC-4, sans changement d'heure) : même instant pour tout le monde
   unlockLabel: "le 20 décembre à minuit (heure de Saint-Domingue)",
-  photo: "",                  // colle ici le lien de sa photo (laisse vide = initiale)
+  photo: "",                  // lien de sa photo (laisse vide = ciel étoilé avec son prénom)
   music: "https://files.catbox.moe/8r5omn.mp3",
   candles: 5,
   messages: [
@@ -179,8 +189,10 @@ let dustTimer, left = CONFIG.candles;
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 $('envTitle').textContent = 'Chère ' + CONFIG.name;
-if(CONFIG.photo){$('photo').src=CONFIG.photo}else{const p=document.querySelector('.photo');p.innerHTML='<div style="height:100%;display:flex;align-items:center;justify-content:center;font:5rem Georgia,serif;color:var(--gold);background:radial-gradient(circle,#331a31,#160b16)">'+CONFIG.name[0]+'</div>'}
+if(CONFIG.photo){$('photo').src=CONFIG.photo;$('photoBox').style.display='';$('sky').style.display='none'}
 $('cap').textContent = CONFIG.date;
+Array.from(CONFIG.name).forEach((ch,i)=>{const sp=document.createElement('span');sp.textContent=ch;sp.style.setProperty('--d',(1.1+i*.2)+'s');$('skyName').appendChild(sp)});
+if(CONFIG.name.length>8)$('skyName').style.fontSize='2.1rem';
 audio.loop = true;
 audio.addEventListener('ended',()=>{audio.currentTime=0;audio.play().catch(()=>{})});
 
@@ -355,6 +367,68 @@ addEventListener('pointerdown',e=>{
     fx.appendChild(h);setTimeout(()=>h.remove(),1500);
   }
 });
+/* Ciel étoilé interactif (touche les étoiles : elles s'illuminent et se relient) */
+const sky=$('sky'),scv=$('skyCv'),sx=scv.getContext('2d');
+const SKY=Array.from({length:46},(_,i)=>({x:Math.random(),y:Math.random(),r:Math.random()*1.4+.5,p:Math.random()*6.28,v:Math.random()*1.6+.6,big:i<9,lit:0}));
+let skyW=0,skyH=0,shots=[],sparks=[],trail=[],nextShot=0,skyVis=false;
+function sizeSky(){
+  const w=sky.clientWidth,h=sky.clientHeight;if(!w)return;
+  const dpr=Math.min(devicePixelRatio||1,2);skyW=w;skyH=h;
+  scv.width=w*dpr;scv.height=h*dpr;sx.setTransform(dpr,0,0,dpr,0,0);
+}
+function drawSky(t){
+  requestAnimationFrame(drawSky);
+  if(!sky.clientWidth){skyVis=false;return}
+  if(!skyVis){skyVis=true;nextShot=t+1800}
+  if(sky.clientWidth!==skyW||sky.clientHeight!==skyH)sizeSky();
+  sx.clearRect(0,0,skyW,skyH);
+  trail=trail.filter(a=>t-a.t<6000);
+  sx.lineWidth=1;
+  for(let i=1;i<trail.length;i++){
+    const a=trail[i-1],b=trail[i],k=1-(t-b.t)/6000;
+    sx.strokeStyle='rgba(255,214,224,'+(.55*k)+')';
+    sx.beginPath();sx.moveTo(SKY[a.i].x*skyW,SKY[a.i].y*skyH);sx.lineTo(SKY[b.i].x*skyW,SKY[b.i].y*skyH);sx.stroke();
+  }
+  for(const s of SKY){
+    const X=s.x*skyW,Y=s.y*skyH,tw=still?.8:.55+.45*Math.sin(t*.001*s.v+s.p);
+    const boost=s.lit?Math.max(0,1-(t-s.lit)/2200):0,r=s.r*(1+boost*2.2);
+    if(boost>0){
+      const g=sx.createRadialGradient(X,Y,0,X,Y,r*9);
+      g.addColorStop(0,'rgba(255,230,238,'+(.8*boost)+')');g.addColorStop(1,'rgba(255,194,209,0)');
+      sx.fillStyle=g;sx.beginPath();sx.arc(X,Y,r*9,0,7);sx.fill();
+    }
+    sx.globalAlpha=Math.min(1,tw+boost);sx.fillStyle='#fff';
+    sx.beginPath();sx.arc(X,Y,r,0,7);sx.fill();
+    if(s.big||boost>0){
+      const L=r*(3.2+boost*3);sx.strokeStyle='rgba(255,226,236,.9)';sx.lineWidth=.8;
+      sx.beginPath();sx.moveTo(X-L,Y);sx.lineTo(X+L,Y);sx.moveTo(X,Y-L);sx.lineTo(X,Y+L);sx.stroke();
+    }
+    sx.globalAlpha=1;
+  }
+  if(!still&&t>nextShot){shots.push({x:Math.random()*skyW*.7+skyW*.3,y:Math.random()*skyH*.3,t0:t});nextShot=t+3500+Math.random()*3500}
+  shots=shots.filter(s=>t-s.t0<1000);
+  for(const s of shots){
+    const k=(t-s.t0)/1000,dx=-skyW*.6,dy=skyH*.35,len=Math.hypot(dx,dy);
+    const x=s.x+dx*k,y=s.y+dy*k,tx=x-dx/len*70,ty=y-dy/len*70;
+    const g=sx.createLinearGradient(x,y,tx,ty);
+    g.addColorStop(0,'rgba(255,255,255,'+(1-k)+')');g.addColorStop(1,'rgba(255,194,209,0)');
+    sx.strokeStyle=g;sx.lineWidth=2;sx.beginPath();sx.moveTo(x,y);sx.lineTo(tx,ty);sx.stroke();
+  }
+  sparks=sparks.filter(p=>t-p.t0<900);
+  for(const p of sparks){
+    const k=(t-p.t0)/900;sx.globalAlpha=1-k;sx.fillStyle='#ffc2d1';
+    sx.beginPath();sx.arc(p.x+p.vx*k,p.y+p.vy*k,2*(1-k)+.5,0,7);sx.fill();
+  }
+  sx.globalAlpha=1;
+}
+scv.addEventListener('pointerdown',e=>{
+  const r=scv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,t=performance.now();
+  let best=-1,bd=45;
+  SKY.forEach((s,i)=>{const d=Math.hypot(s.x*skyW-x,s.y*skyH-y);if(d<bd){bd=d;best=i}});
+  if(best>=0){SKY[best].lit=t;if(!trail.length||trail[trail.length-1].i!==best)trail.push({i:best,t});if(trail.length>6)trail.shift()}
+  for(let i=0;i<7;i++){const a=Math.random()*6.28,v=18+Math.random()*30;sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t0:t})}
+});
+requestAnimationFrame(drawSky);
 buildCandles();buildVows();
 </script>
 </body>
